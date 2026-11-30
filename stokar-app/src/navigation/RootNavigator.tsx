@@ -1,9 +1,16 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DarkTheme, DefaultTheme, NavigationContainer, type Theme } from '@react-navigation/native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  type Theme,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ClipboardList, MessagesSquare, UserRound } from 'lucide-react-native';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useTheme } from 'styled-components/native';
+import { posthog, PostHogNavigationProvider } from '@/config/posthog';
 import { useAppData } from '@/contexts/AppDataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { isClient, isStaff } from '@/models/permissions';
@@ -85,6 +92,8 @@ function TabsNavigator() {
 export function RootNavigator() {
   const theme = useTheme();
   const { status, user } = useAuth();
+  const navigationRef = useNavigationContainerRef();
+  const routeNameRef = useRef<string | undefined>(undefined);
 
   const navigationTheme = useMemo<Theme>(() => {
     const base = theme.mode === 'dark' ? DarkTheme : DefaultTheme;
@@ -114,30 +123,48 @@ export function RootNavigator() {
   if (status === 'loading') return <Loading />;
 
   return (
-    <NavigationContainer theme={navigationTheme}>
-      {status === 'guest' ? (
-        <AuthStack.Navigator screenOptions={stackOptions}>
-          <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
-          <AuthStack.Screen name="Register" component={RegisterScreen} options={{ title: 'Criar conta' }} />
-        </AuthStack.Navigator>
-      ) : !isClient(user) && !isStaff(user) ? (
-        <UnsupportedScreen />
-      ) : (
-        <RootStack.Navigator screenOptions={stackOptions}>
-          <RootStack.Screen name="Tabs" component={TabsNavigator} options={{ headerShown: false }} />
-          <RootStack.Screen name="RequestDetail" component={RequestDetailScreen} options={{ title: 'Serviço' }} />
-          <RootStack.Screen name="NewRequest" component={NewRequestScreen} options={{ title: 'Pedir serviço' }} />
-          <RootStack.Screen name="ChatThread" component={StaffChatScreen} options={({ route }) => ({ title: route.params.title })} />
-          <RootStack.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'Meus veículos' }} />
-          <RootStack.Screen name="VehicleForm" component={VehicleFormScreen} options={{ title: 'Veículo' }} />
-          <RootStack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Notas de serviço' }} />
-          <RootStack.Screen name="Payments" component={PaymentsScreen} options={{ title: 'Pagamentos' }} />
-          <RootStack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notificações' }} />
-          <RootStack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Meus dados' }} />
-          <RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ title: 'Trocar senha' }} />
-          <RootStack.Screen name="CustomerForm" component={CustomerFormScreen} options={{ title: 'Novo cliente' }} />
-        </RootStack.Navigator>
-      )}
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navigationTheme}
+      onReady={() => {
+        routeNameRef.current = navigationRef.getCurrentRoute()?.name;
+      }}
+      onStateChange={() => {
+        const previousRouteName = routeNameRef.current;
+        const currentRouteName = navigationRef.getCurrentRoute()?.name;
+        if (currentRouteName && currentRouteName !== previousRouteName) {
+          posthog?.screen(currentRouteName, {
+            ...(previousRouteName ? { previous_screen: previousRouteName } : {}),
+          });
+        }
+        routeNameRef.current = currentRouteName;
+      }}
+    >
+      <PostHogNavigationProvider>
+        {status === 'guest' ? (
+          <AuthStack.Navigator screenOptions={stackOptions}>
+            <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+            <AuthStack.Screen name="Register" component={RegisterScreen} options={{ title: 'Criar conta' }} />
+          </AuthStack.Navigator>
+        ) : !isClient(user) && !isStaff(user) ? (
+          <UnsupportedScreen />
+        ) : (
+          <RootStack.Navigator screenOptions={stackOptions}>
+            <RootStack.Screen name="Tabs" component={TabsNavigator} options={{ headerShown: false }} />
+            <RootStack.Screen name="RequestDetail" component={RequestDetailScreen} options={{ title: 'Serviço' }} />
+            <RootStack.Screen name="NewRequest" component={NewRequestScreen} options={{ title: 'Pedir serviço' }} />
+            <RootStack.Screen name="ChatThread" component={StaffChatScreen} options={({ route }) => ({ title: route.params.title })} />
+            <RootStack.Screen name="Vehicles" component={VehiclesScreen} options={{ title: 'Meus veículos' }} />
+            <RootStack.Screen name="VehicleForm" component={VehicleFormScreen} options={{ title: 'Veículo' }} />
+            <RootStack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Notas de serviço' }} />
+            <RootStack.Screen name="Payments" component={PaymentsScreen} options={{ title: 'Pagamentos' }} />
+            <RootStack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notificações' }} />
+            <RootStack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Meus dados' }} />
+            <RootStack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ title: 'Trocar senha' }} />
+            <RootStack.Screen name="CustomerForm" component={CustomerFormScreen} options={{ title: 'Novo cliente' }} />
+          </RootStack.Navigator>
+        )}
+      </PostHogNavigationProvider>
     </NavigationContainer>
   );
 }
