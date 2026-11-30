@@ -4,6 +4,7 @@ import { ApiError, refreshSession, setSessionExpiredHandler } from '@/models/ser
 import { recentAccounts } from '@/models/services/recentAccounts';
 import { tokenStorage } from '@/models/services/tokenStorage';
 import type { User } from '@/models/types';
+import { posthog } from '@/config/posthog';
 
 type Status = 'loading' | 'guest' | 'authenticated';
 
@@ -33,12 +34,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   const signOutLocally = useCallback(() => {
+    posthog?.reset();
     setUser(null);
     setStatus('guest');
   }, []);
 
-  /** Entrou (login ou cadastro): guarda o perfil e o atalho de e-mail da tela de login. */
+  /** Entrou (login ou cadastro): identifica o usuário e guarda o perfil e o atalho de e-mail da tela de login. */
   const startSession = useCallback(async (next: User) => {
+    posthog?.identify(next.id, {
+      $set: {
+        $email: next.email,
+        $name: next.name,
+        role: next.role,
+        customer_id: next.customerId,
+      },
+    });
+    posthog?.logger.info('authenticated_session_started', { role: next.role });
     setUser(next);
     setStatus('authenticated');
     await Promise.all([tokenStorage.saveUser(next), recentAccounts.remember({ email: next.email, name: next.name })]);
@@ -90,11 +101,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const session = await authService.login({ email: email.trim(), password });
         await tokenStorage.setTokens(session);
         await startSession(session.user);
+        posthog?.capture('user_logged_in', { role: session.user.role });
       },
       registerClient: async (input) => {
         const session = await authService.registerClient(input);
         await tokenStorage.setTokens(session);
         await startSession(session.user);
+        posthog?.capture('user_registered', { role: session.user.role });
       },
       logout: async () => {
         try {
@@ -102,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           /* sem rede: encerra a sessão só neste aparelho */
         }
+        posthog?.capture('user_logged_out');
         await tokenStorage.clear();
         signOutLocally();
       },
@@ -109,12 +123,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const updated = await authService.updateMe(input);
         setUser(updated);
         void tokenStorage.saveUser(updated);
+        posthog?.capture('profile_updated', {
+          email_notifications_changed: typeof input.emailNotifications === 'boolean',
+          ...(typeof input.emailNotifications === 'boolean'
+            ? { email_notifications_enabled: input.emailNotifications }
+            : {}),
+        });
       },
       changePassword: async (currentPassword, newPassword) => {
         await tokenStorage.setTokens(await authService.changePassword({ currentPassword, newPassword }));
+        posthog?.capture('password_changed');
       },
       deleteAccount: async (password) => {
         await authService.deleteAccount(password);
+        posthog?.capture('account_deleted');
         await tokenStorage.clear();
         signOutLocally();
       },

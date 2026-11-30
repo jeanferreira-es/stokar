@@ -4,6 +4,7 @@ import { useCurrentUser } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { isStaff } from '@/models/permissions';
 import { catalogService, requestsService, vehiclesService } from '@/models/services/api';
+import { posthog } from '@/config/posthog';
 import type { Contract, CustomerSummary, Product, Service, ServiceRequest, Vehicle } from '@/models/types';
 import { parseNumber } from '@/utils/format';
 
@@ -216,6 +217,20 @@ export function useNewRequestController(initialCustomer?: CustomerSummary) {
           : {}),
       });
       touchRequests();
+      posthog?.capture('service_request_created', {
+        created_by_role: user.role,
+        service_line_count: services.length,
+        part_line_count: parts.length,
+        has_vehicle: Boolean(vehicle),
+        has_contract: Boolean(contract),
+      });
+      posthog?.logger.info('service_request_created', {
+        created_by_role: user.role,
+        service_line_count: services.length,
+        part_line_count: parts.length,
+        has_vehicle: Boolean(vehicle),
+        has_contract: Boolean(contract),
+      });
       toast.success(staff ? `Serviço ${created.code} registrado` : `Pedido ${created.code} enviado`);
       return created;
     } catch (error) {
