@@ -4,7 +4,6 @@ import { useCurrentUser } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { isManager, isStaff } from '@/models/permissions';
 import { invoicesService, requestsService } from '@/models/services/api';
-import { posthog } from '@/config/posthog';
 import { openInvoicePdf } from '@/models/services/invoicePdf';
 import type { PaymentMethod, ServiceRequest } from '@/models/types';
 
@@ -78,11 +77,6 @@ export function useRequestDetailController(id: string) {
       if (action === 'invoice') await invoicesService.issue(id);
       setRequest(await requestsService.detail(id));
       touchRequests();
-      if (action === 'invoice') {
-        posthog?.capture('invoice_issued');
-      } else {
-        posthog?.capture('service_request_status_changed', { action });
-      }
       toast.success(SUCCESS[action]);
       return true;
     } catch (error) {
@@ -101,7 +95,6 @@ export function useRequestDetailController(id: string) {
       setRequest(await requestsService.detail(id));
       touchRequests();
       refreshPayments();
-      posthog?.capture('payment_registered', { payment_method: method });
       toast.success('Pagamento registrado');
       return true;
     } catch (error) {

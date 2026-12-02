@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { useAppData } from '@/contexts/AppDataContext';
 import { useToast } from '@/contexts/ToastContext';
 import { vehiclesService } from '@/models/services/api';
-import { posthog } from '@/config/posthog';
 import type { RootScreenProps } from '@/navigation/types';
 import { emptyToNull } from '@/utils/format';
 import { Button, Card, Screen, Sheet, SheetBody, TextField } from '../../components/ui';
@@ -54,7 +53,6 @@ export function VehicleFormScreen({ navigation, route }: RootScreenProps<'Vehicl
       };
       if (vehicle) await vehiclesService.update(vehicle.id, input);
       else await vehiclesService.create(input);
-      posthog?.capture('vehicle_saved', { action: vehicle ? 'updated' : 'created' });
       await done('Veículo salvo');
     } catch (error) {
       toast.error(error);
@@ -68,7 +66,6 @@ export function VehicleFormScreen({ navigation, route }: RootScreenProps<'Vehicl
     setBusy('remove');
     try {
       await vehiclesService.remove(vehicle.id);
-      posthog?.capture('vehicle_removed');
       setRemoving(false);
       await done('Veículo removido');
     } catch (error) {

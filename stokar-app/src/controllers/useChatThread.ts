@@ -2,11 +2,9 @@ import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useAppData } from '@/contexts/AppDataContext';
-import { useCurrentUser } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { chatService } from '@/models/services/api';
 import type { ChatMessage, Conversation } from '@/models/types';
-import { posthog } from '@/config/posthog';
 
 /** Intervalo de consulta com a conversa aberta (a API não tem WebSocket). */
 const POLL_MS = Number(process.env.EXPO_PUBLIC_CHAT_POLL_MS) || 4_000;
@@ -25,7 +23,6 @@ function merge(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
  * Sem `conversationId`, usa a conversa do próprio usuário com a oficina (perfil de cliente).
  */
 export function useChatThread(conversationId?: string) {
-  const user = useCurrentUser();
   const toast = useToast();
   const { refreshUnread } = useAppData();
   const [id, setId] = useState<string | null>(conversationId ?? null);
@@ -139,7 +136,6 @@ export function useChatThread(conversationId?: string) {
         const message = await chatService.send(id, body.trim());
         latest.current = message.createdAt;
         setMessages((list) => merge(list, [message]));
-        posthog?.capture('chat_message_sent', { sender_role: user.role });
         return true;
       } catch (error) {
         toast.error(error);
@@ -148,7 +144,7 @@ export function useChatThread(conversationId?: string) {
         setSending(false);
       }
     },
-    [id, toast, user.role],
+    [id, toast],
   );
 
   return { messages, conversation, loading, failed, retry: () => setAttempt((n) => n + 1), hasOlder, loadOlder, send, sending };
