@@ -1,6 +1,5 @@
 import { driver, type DriveStep, type Driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
-import { track } from '@/models/services/analytics';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTheme } from 'styled-components';
 import { tourStepsFor, tourStorageKey, type TourStep } from '@/models/tour';
@@ -74,7 +73,6 @@ export function TourController({ children }: { children: ReactNode }) {
     instance.current?.destroy();
     const steps = buildSteps(tourStepsFor(user.role));
     if (steps.length === 0) return;
-    let lastStep = 0;
 
     const tour = driver({
       steps,
@@ -94,7 +92,6 @@ export function TourController({ children }: { children: ReactNode }) {
       doneBtnText: 'Concluir',
       closeBtnLabel: 'Fechar tutorial',
       onPopoverRender: (popover, { state }) => {
-        lastStep = state.activeIndex ?? lastStep;
         const isLast = state.activeIndex === steps.length - 1;
         if (isLast) return;
         const skip = document.createElement('button');
@@ -106,14 +103,12 @@ export function TourController({ children }: { children: ReactNode }) {
       },
       // fechar, pular ou concluir: conta como visto
       onDestroyed: () => {
-        track('tour_encerrado', { passo: lastStep + 1, total: steps.length, chegou_ao_fim: lastStep === steps.length - 1 });
         writeSeen(storageKey);
         instance.current = null;
       },
     });
 
     instance.current = tour;
-    track('tour_iniciado', { total: steps.length });
     tour.drive();
   }, [storageKey, theme, user.role]);
 

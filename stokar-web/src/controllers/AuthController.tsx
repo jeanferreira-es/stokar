@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
-import { identifyUser, resetAnalytics } from '@/models/services/analytics';
 import { authService } from '@/models/services/api';
 import { ApiError, refreshSession, setSessionExpiredHandler } from '@/models/services/http';
 import { tokenStorage } from '@/models/services/tokenStorage';
@@ -30,7 +29,6 @@ export function AuthController({ children }: { children: ReactNode }) {
     setUser(null);
     setStatus('guest');
     queryClient.clear();
-    resetAnalytics();
   }, []);
 
   const startSession = useCallback((session: AuthSession) => {
@@ -38,7 +36,6 @@ export function AuthController({ children }: { children: ReactNode }) {
     queryClient.clear();
     setUser(session.user);
     setStatus('authenticated');
-    identifyUser(session.user);
   }, []);
 
   /* Restaura a sessão a partir do refresh token ao abrir o app */
@@ -55,7 +52,6 @@ export function AuthController({ children }: { children: ReactNode }) {
       .then((me) => {
         setUser(me);
         setStatus('authenticated');
-        identifyUser(me);
       })
       .catch((error: unknown) => {
         if (error instanceof ApiError && error.status >= 400 && error.status < 500) tokenStorage.clear();
