@@ -49,6 +49,15 @@ export function useServiceRequestsController() {
   const create = useAction((input: ServiceRequestInput) => serviceRequestsService.create(input), {
     invalidate,
     success: (r) => `Solicitação ${r.code} aberta`,
+    event: 'solicitacao_aberta',
+    eventData: (_r, input) => ({
+      prioridade: input.priority ?? null,
+      servicos: input.services?.length ?? 0,
+      itens: input.items?.length ?? 0,
+      com_cliente: !!input.customerId,
+      com_contrato: !!input.contractId,
+      com_veiculo: !!input.vehicleId,
+    }),
     onSuccess: (r) => {
       setCreating(false);
       navigate(`/solicitacoes/${r.id}`);
@@ -134,44 +143,44 @@ export function useServiceRequestDetailController(id: string) {
 
   const assignees = useAssigneeOptions(manager);
 
-  const options = (success: string) => ({ invalidate, success, onSuccess: () => setDialog(null) });
+  const options = (success: string, event: string) => ({ invalidate, success, event, onSuccess: () => setDialog(null) });
   const update = useAction(
     (input: Partial<ServiceRequestInput>) => serviceRequestsService.update(id, input),
-    options('Solicitação atualizada'),
+    options('Solicitação atualizada', 'solicitacao_atualizada'),
   );
   const approve = useAction(
     (assigneeId?: string) => serviceRequestsService.approve(id, { assigneeId: assigneeId || undefined }),
-    options('Solicitação aprovada'),
+    options('Solicitação aprovada', 'solicitacao_aprovada'),
   );
   const reject = useAction(
     (reason: string) => serviceRequestsService.reject(id, { reason }),
-    options('Solicitação rejeitada'),
+    options('Solicitação rejeitada', 'solicitacao_rejeitada'),
   );
   const assign = useAction(
     (assigneeId: string) => serviceRequestsService.assign(id, { assigneeId }),
-    options('Responsável definido'),
+    options('Responsável definido', 'responsavel_definido'),
   );
-  const start = useAction(() => serviceRequestsService.start(id), options('Atendimento iniciado'));
+  const start = useAction(() => serviceRequestsService.start(id), options('Atendimento iniciado', 'atendimento_iniciado'));
   const complete = useAction(
     (resolutionNotes?: string) => serviceRequestsService.complete(id, { resolutionNotes: resolutionNotes || undefined }),
-    options('Solicitação concluída e materiais baixados do estoque'),
+    options('Solicitação concluída e materiais baixados do estoque', 'solicitacao_concluida'),
   );
   const cancel = useAction(
     (reason?: string) => serviceRequestsService.cancel(id, { reason: reason || undefined }),
-    options('Solicitação cancelada'),
+    options('Solicitação cancelada', 'solicitacao_cancelada'),
   );
 
   const issueInvoice = useAction(
     (notes?: string) => invoicesService.issue({ serviceRequestId: id, notes: notes || undefined }),
-    { invalidate, success: (invoice) => `Nota ${invoice.code} emitida`, onSuccess: () => setDialog(null) },
+    { invalidate, success: (invoice) => `Nota ${invoice.code} emitida`, onSuccess: () => setDialog(null), event: 'nota_emitida' },
   );
   const invoiceActions = useInvoiceActions();
 
   const registerPayment = useAction(
     (input: PaymentInput) => serviceRequestsService.registerPayment(id, input),
-    options('Pagamento registrado'),
+    { ...options('Pagamento registrado', 'pagamento_registrado'), eventData: (_r, input) => ({ forma: input.method }) },
   );
-  const undoPayment = useAction(() => serviceRequestsService.undoPayment(id), options('Pagamento desfeito'));
+  const undoPayment = useAction(() => serviceRequestsService.undoPayment(id), options('Pagamento desfeito', 'pagamento_desfeito'));
 
   /** Itens sem saldo suficiente impedem a conclusão (a API responde 409). */
   const shortages = (request?.items ?? []).filter((i) => i.product && i.product.available < i.quantity);

@@ -51,11 +51,12 @@ export function useCategoriesController() {
   const save = useAction(
     (input: CategoryInput) =>
       editing && editing !== 'new' ? categoriesService.update(editing.id, input) : categoriesService.create(input),
-    { invalidate, success: 'Categoria salva', onSuccess: () => setEditing(null) },
+    { invalidate, success: 'Categoria salva', onSuccess: () => setEditing(null), event: 'categoria_salva', eventData: () => ({ nova: editing === 'new' }) },
   );
   const remove = useAction((id: string) => categoriesService.remove(id), {
     invalidate,
     success: 'Categoria excluída',
+    event: 'categoria_excluida',
     onSuccess: () => setRemoving(null),
   });
 
@@ -90,16 +91,18 @@ export function useSuppliersController() {
   const save = useAction(
     (input: SupplierInput) =>
       editing && editing !== 'new' ? suppliersService.update(editing.id, input) : suppliersService.create(input),
-    { invalidate, success: 'Fornecedor salvo', onSuccess: () => setEditing(null) },
+    { invalidate, success: 'Fornecedor salvo', onSuccess: () => setEditing(null), event: 'fornecedor_salvo', eventData: () => ({ novo: editing === 'new' }) },
   );
   const deactivate = useAction((id: string) => suppliersService.deactivate(id), {
     invalidate,
     success: 'Fornecedor desativado',
+    event: 'fornecedor_desativado',
     onSuccess: () => setRemoving(null),
   });
   const reactivate = useAction((id: string) => suppliersService.update(id, { active: true }), {
     invalidate,
     success: 'Fornecedor reativado',
+    event: 'fornecedor_reativado',
   });
 
   return {
@@ -148,16 +151,24 @@ export function useUsersController() {
       editing && editing !== 'new'
         ? usersService.update(editing.id, { name, role: newRole, password: password || undefined })
         : usersService.create({ name, email, role: newRole, password: password ?? '' }),
-    { invalidate, success: (u) => `${u.name} salvo`, onSuccess: () => setEditing(null) },
+    {
+      invalidate,
+      success: (u) => `${u.name} salvo`,
+      onSuccess: () => setEditing(null),
+      event: 'usuario_salvo',
+      eventData: (_u, vars) => ({ novo: editing === 'new', funcao: vars.role }),
+    },
   );
   const deactivate = useAction((id: string) => usersService.deactivate(id), {
     invalidate,
     success: 'Usuário desativado',
+    event: 'usuario_desativado',
     onSuccess: () => setRemoving(null),
   });
   const reactivate = useAction((id: string) => usersService.update(id, { active: true }), {
     invalidate,
     success: 'Usuário reativado',
+    event: 'usuario_reativado',
   });
 
   return {

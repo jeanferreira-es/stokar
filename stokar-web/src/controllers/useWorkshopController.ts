@@ -82,6 +82,8 @@ export function useCustomersController() {
     {
       invalidate,
       success: 'Cliente salvo',
+      event: 'cliente_salvo',
+      eventData: (_c, input) => ({ novo: editing === 'new', tipo: input.type ?? null }),
       onSuccess: (customer) => {
         const created = editing === 'new';
         setEditing(null);
@@ -92,11 +94,13 @@ export function useCustomersController() {
   const deactivate = useAction((id: string) => customersService.deactivate(id), {
     invalidate,
     success: 'Cliente desativado',
+    event: 'cliente_desativado',
     onSuccess: () => setRemoving(null),
   });
   const reactivate = useAction((id: string) => customersService.update(id, { active: true }), {
     invalidate,
     success: 'Cliente reativado',
+    event: 'cliente_reativado',
   });
 
   return {
@@ -149,20 +153,23 @@ export function useCustomerDetailController(id: string) {
   const update = useAction((input: CustomerInput) => customersService.update(id, input), {
     invalidate,
     success: 'Cliente atualizado',
+    event: 'cliente_atualizado',
     onSuccess: close,
   });
   const saveVehicle = useAction(
     (input: VehicleInput) =>
       vehicle ? vehiclesService.update(vehicle.id, input) : vehiclesService.create({ ...input, customerId: id }),
-    { invalidate, success: 'Veículo salvo', onSuccess: close },
+    { invalidate, success: 'Veículo salvo', onSuccess: close, event: 'veiculo_salvo', eventData: () => ({ novo: !vehicle }) },
   );
   const toggleVehicle = useAction((v: Vehicle) => vehiclesService.update(v.id, { active: !v.active }), {
     invalidate,
     success: 'Veículo atualizado',
+    event: 'veiculo_ativo_alterado',
+    eventData: (_v, vehicle) => ({ ativo: !vehicle.active }),
   });
   const createAccess = useAction(
     (input: { name: string; email: string; password: string }) => customersService.createAccess(id, input),
-    { invalidate, success: (u) => `Acesso criado para ${u.name}`, onSuccess: close },
+    { invalidate, success: (u) => `Acesso criado para ${u.name}`, onSuccess: close, event: 'acesso_app_criado' },
   );
 
   return {
@@ -212,16 +219,18 @@ export function useServicesController() {
   const save = useAction(
     (input: ServiceInput) =>
       editing && editing !== 'new' ? servicesService.update(editing.id, input) : servicesService.create(input),
-    { invalidate, success: 'Serviço salvo', onSuccess: () => setEditing(null) },
+    { invalidate, success: 'Serviço salvo', onSuccess: () => setEditing(null), event: 'servico_salvo', eventData: () => ({ novo: editing === 'new' }) },
   );
   const deactivate = useAction((id: string) => servicesService.deactivate(id), {
     invalidate,
     success: 'Serviço desativado',
+    event: 'servico_desativado',
     onSuccess: () => setRemoving(null),
   });
   const reactivate = useAction((id: string) => servicesService.update(id, { active: true }), {
     invalidate,
     success: 'Serviço reativado',
+    event: 'servico_reativado',
   });
 
   return {
@@ -264,11 +273,12 @@ export function useServiceTypesController() {
   const save = useAction(
     (input: ServiceTypeInput) =>
       editing && editing !== 'new' ? serviceTypesService.update(editing.id, input) : serviceTypesService.create(input),
-    { invalidate, success: 'Tipo de serviço salvo', onSuccess: () => setEditing(null) },
+    { invalidate, success: 'Tipo de serviço salvo', onSuccess: () => setEditing(null), event: 'tipo_servico_salvo', eventData: () => ({ novo: editing === 'new' }) },
   );
   const remove = useAction((id: string) => serviceTypesService.remove(id), {
     invalidate,
     success: 'Tipo de serviço excluído',
+    event: 'tipo_servico_excluido',
     onSuccess: () => setRemoving(null),
   });
 
@@ -310,7 +320,13 @@ export function useContractsController() {
   const save = useAction(
     ({ customerId, ...rest }: ContractInput) =>
       editingId ? contractsService.update(editingId, rest) : contractsService.create({ customerId, ...rest }),
-    { invalidate: [keys.contracts, keys.customers], success: (c) => `Contrato ${c.code} salvo`, onSuccess: () => setEditing(null) },
+    {
+      invalidate: [keys.contracts, keys.customers],
+      success: (c) => `Contrato ${c.code} salvo`,
+      onSuccess: () => setEditing(null),
+      event: 'contrato_salvo',
+      eventData: () => ({ novo: !editingId }),
+    },
   );
 
   return {
@@ -344,6 +360,7 @@ export function useInvoiceActions() {
         setOpening(null);
       }
     },
+    { event: 'nota_pdf_aberta' },
   );
   return { openPdf: (invoice: Pick<Invoice, 'id' | 'code'>) => pdf.mutate(invoice), opening };
 }
@@ -367,6 +384,7 @@ export function useInvoicesController() {
   const cancel = useAction((reason: string) => invoicesService.cancel(cancelling!.id, reason), {
     invalidate: [keys.invoices, keys.requests],
     success: 'Nota cancelada',
+    event: 'nota_cancelada',
     onSuccess: () => setCancelling(null),
   });
 

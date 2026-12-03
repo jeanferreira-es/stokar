@@ -43,16 +43,24 @@ export function useProductsController() {
   const save = useAction(
     (input: ProductInput) =>
       editing && editing !== 'new' ? productsService.update(editing.id, input) : productsService.create(input),
-    { invalidate, success: (p) => `${p.name} salvo`, onSuccess: () => setEditing(null) },
+    {
+      invalidate,
+      success: (p) => `${p.name} salvo`,
+      onSuccess: () => setEditing(null),
+      event: 'produto_salvo',
+      eventData: () => ({ novo: editing === 'new' }),
+    },
   );
   const deactivate = useAction((id: string) => productsService.deactivate(id), {
     invalidate,
     success: 'Produto desativado',
+    event: 'produto_desativado',
     onSuccess: () => setDeactivating(null),
   });
   const reactivate = useAction((id: string) => productsService.update(id, { active: true }), {
     invalidate,
     success: 'Produto reativado',
+    event: 'produto_reativado',
   });
 
   const resetPage = <T,>(setter: (value: T) => void) => (value: T) => {

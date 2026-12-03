@@ -13,6 +13,7 @@ import {
   vehiclesService,
 } from '@/models/services/api';
 import { ApiError, errorMessage } from '@/models/services/http';
+import { track, type EventData } from '@/models/services/analytics';
 import { STAFF_ROLES } from '@/models/permissions';
 
 export const queryClient = new QueryClient({
@@ -58,27 +59,33 @@ export function useDebounced<T>(value: T, delay = 350): T {
   return debounced;
 }
 
-interface ActionOptions<TData> {
+interface ActionOptions<TData, TVars> {
   success?: string | ((data: TData) => string);
   invalidate?: QueryKey[];
   onSuccess?: (data: TData) => void;
+  /** Evento enviado ao Umami quando a ação dá certo (ex.: 'produto_salvo'). Se falhar, vai como 'acao_com_erro'. */
+  event?: string;
+  /** Propriedades do evento: status, tipos e contagens, nunca nomes ou textos digitados. */
+  eventData?: (data: TData, vars: TVars) => EventData;
 }
 
-/** Mutation com o padrão do app: toast de sucesso/erro e invalidação de cache. */
+/** Mutation com o padrão do app: toast de sucesso/erro, invalidação de cache e evento de análise. */
 export function useAction<TVars = void, TData = unknown>(
   mutationFn: (vars: TVars) => Promise<TData>,
-  { success, invalidate = [], onSuccess }: ActionOptions<TData> = {},
+  { success, invalidate = [], onSuccess, event, eventData }: ActionOptions<TData, TVars> = {},
 ) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: (data) => {
+    onSuccess: (data, vars) => {
       invalidate.forEach((queryKey) => client.invalidateQueries({ queryKey }));
       if (success) toast.success(typeof success === 'function' ? success(data) : success);
+      if (event) track(event, eventData?.(data, vars));
       onSuccess?.(data);
     },
     onError: (error) => {
       toast.error(errorMessage(error));
+      if (event) track('acao_com_erro', { acao: event, status: error instanceof ApiError ? error.status : 0 });
     },
   });
 }

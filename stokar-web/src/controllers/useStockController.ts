@@ -90,6 +90,8 @@ export function useMovementFormController(type: MovementType, onDone: () => void
     },
     {
       invalidate: [keys.movements, keys.products, keys.reports],
+      event: 'movimentacao_lancada',
+      eventData: (m) => ({ tipo: m.type }),
       success: (m) =>
         m.type === 'ADJUSTMENT'
           ? `Saldo ajustado para ${m.balanceAfter} ${m.product?.unit ?? ''}`

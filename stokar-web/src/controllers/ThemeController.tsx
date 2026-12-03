@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ThemeProvider } from 'styled-components';
+import { track } from '@/models/services/analytics';
 import { GlobalStyle } from '@/styles/GlobalStyle';
 import { themes, type ThemeMode } from '@/styles/themes';
 
@@ -28,6 +29,7 @@ export function ThemeController({ children }: { children: ReactNode }) {
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
+    track('tema_alterado', { modo: next });
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {

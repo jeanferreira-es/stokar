@@ -13,12 +13,15 @@ export function useSettingsController() {
   const theme = useThemeMode();
   const desktop = useDesktopNotifications();
 
-  const saveName = useAction((name: string) => updateProfile({ name }), { success: 'Nome atualizado' });
+  const saveName = useAction((name: string) => updateProfile({ name }), { success: 'Nome atualizado', event: 'nome_alterado' });
   const toggleEmail = useAction((emailNotifications: boolean) => updateProfile({ emailNotifications }), {
     success: 'Preferência salva',
+    event: 'email_notificacoes_alterado',
+    eventData: (_r, ativo) => ({ ativo }),
   });
   const savePassword = useAction(changePassword, {
     success: 'Senha alterada. As outras sessões foram encerradas.',
+    event: 'senha_alterada',
   });
 
   // Dados da oficina (cabeçalho das notas e contato no aplicativo): só gestores editam
@@ -31,6 +34,7 @@ export function useSettingsController() {
   const saveCompany = useAction((input: Partial<CompanySettings>) => settingsService.updateCompany(input), {
     invalidate: [keys.settings],
     success: 'Dados da oficina salvos',
+    event: 'dados_oficina_salvos',
   });
 
   return {

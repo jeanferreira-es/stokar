@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import { identifyUser, track } from '@/models/services/analytics';
 import { authService } from '@/models/services/api';
 import { ApiError, refreshSession, setSessionExpiredHandler } from '@/models/services/http';
 import { tokenStorage } from '@/models/services/tokenStorage';
@@ -59,6 +60,11 @@ export function AuthController({ children }: { children: ReactNode }) {
       });
   }, []);
 
+  /* Análise de uso: liga a sessão à pessoa logada (só id e função) */
+  useEffect(() => {
+    if (user) identifyUser(user);
+  }, [user]);
+
   /* Sessão recusada pela API (token revogado, usuário desativado...) ou encerrada em outra aba */
   useEffect(() => {
     setSessionExpiredHandler(() => {
@@ -72,9 +78,16 @@ export function AuthController({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
-      login: async (credentials) => startSession(await authService.login(credentials)),
-      register: async (data) => startSession(await authService.register(data)),
+      login: async (credentials) => {
+        startSession(await authService.login(credentials));
+        track('login');
+      },
+      register: async (data) => {
+        startSession(await authService.register(data));
+        track('conta_criada');
+      },
       logout: async () => {
+        track('logout');
         // O logout na API invalida todos os tokens do usuário; se falhar, a sessão local sai mesmo assim.
         await authService.logout().catch(() => undefined);
         tokenStorage.clear();

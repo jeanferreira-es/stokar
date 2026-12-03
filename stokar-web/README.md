@@ -46,6 +46,33 @@ O primeiro usuário criado em **Criar conta** vira `ADMIN`.
 Para publicar, rode `npm run build` e hospede a pasta `dist/` (Vercel, Netlify ou qualquer servidor estático),
 com `VITE_API_URL` apontando para a API publicada.
 
+## Análise de uso (Umami)
+
+O site envia páginas visitadas e eventos de uso para o [Umami](https://umami.is), onde dá para ver os gráficos e relatórios
+(páginas mais usadas, funis, retenção, desempenho). Só funciona com `VITE_UMAMI_WEBSITE_ID` no `.env`; sem ele nada é carregado.
+
+1. Crie a conta em [cloud.umami.is](https://cloud.umami.is/signup) (plano Hobby gratuito) ou use um Umami próprio.
+2. Em **Settings → Websites → Add website**, cadastre o domínio do site e copie o **Website ID**.
+3. Preencha `VITE_UMAMI_WEBSITE_ID` (e, se o Umami for próprio, `VITE_UMAMI_SCRIPT_URL`) no `.env` local e nas variáveis
+   de ambiente da Vercel. `VITE_UMAMI_DOMAINS` (opcional) limita a análise aos domínios informados.
+
+Como funciona (`src/models/services/analytics.ts`):
+
+- **Páginas:** cada troca de rota conta como visualização. Ids nas URLs viram `:id` (`/solicitacoes/:id`) e a query string não é enviada.
+- **Pessoa:** a sessão é identificada só pelo id do usuário e pela função (`funcao`), nunca por nome ou e-mail.
+- **Eventos:** cada `useAction` pode declarar `event` (e `eventData`, com status, tipos e contagens). Quando a ação falha,
+  vai `acao_com_erro` com a ação e o status HTTP. Eventos nunca levam nomes, documentos ou textos digitados (LGPD).
+- **Desempenho:** Core Web Vitals ligados (`data-performance`).
+
+| Área | Eventos |
+|---|---|
+| Conta | `login`, `conta_criada`, `logout`, `nome_alterado`, `senha_alterada`, `email_notificacoes_alterado`, `notificacoes_desktop_alterado`, `tema_alterado` |
+| Solicitações | `solicitacao_aberta`, `solicitacao_atualizada`, `solicitacao_aprovada`, `solicitacao_rejeitada`, `responsavel_definido`, `atendimento_iniciado`, `solicitacao_concluida`, `solicitacao_cancelada`, `pagamento_registrado`, `pagamento_desfeito` |
+| Notas | `nota_emitida`, `nota_pdf_aberta`, `nota_cancelada` |
+| Estoque | `produto_salvo`, `produto_desativado`, `produto_reativado`, `movimentacao_lancada`, `categoria_salva`, `categoria_excluida`, `fornecedor_salvo`, `fornecedor_desativado`, `fornecedor_reativado` |
+| Oficina | `cliente_salvo`, `cliente_atualizado`, `cliente_desativado`, `cliente_reativado`, `veiculo_salvo`, `veiculo_ativo_alterado`, `acesso_app_criado`, `servico_salvo`, `servico_desativado`, `servico_reativado`, `tipo_servico_salvo`, `tipo_servico_excluido`, `contrato_salvo` |
+| Outros | `usuario_salvo`, `usuario_desativado`, `usuario_reativado`, `mensagem_enviada`, `notificacao_lida`, `notificacoes_todas_lidas`, `notificacao_removida`, `tour_iniciado`, `tour_encerrado`, `acao_com_erro` |
+
 ## Tutorial de primeiro acesso
 
 No primeiro acesso de cada usuário, um passo a passo (com a lib [driver.js](https://driverjs.com)) apresenta as

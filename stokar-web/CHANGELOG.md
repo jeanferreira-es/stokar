@@ -2,6 +2,14 @@
 
 Segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão fica em `package.json`.
 
+## 1.5.0 — 2026-12-02
+
+### Adicionado
+- Análise de uso com o **Umami**: páginas visitadas (ids das URLs trocados por `:id`, sem query string), identificação
+  só por id e função, Core Web Vitals e eventos de negócio (solicitações, notas, estoque, oficina, conta, chat, tutorial)
+  declarados no `useAction` com `event`/`eventData`, além de `acao_com_erro` quando uma ação falha.
+- `VITE_UMAMI_WEBSITE_ID`, `VITE_UMAMI_SCRIPT_URL` e `VITE_UMAMI_DOMAINS` no `.env.example`. Sem o ID nada é carregado.
+
 ## 1.4.0 — 2026-11-14
 
 ### Adicionado

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { isStaff } from '@/models/permissions';
+import { track } from '@/models/services/analytics';
 import { chatService } from '@/models/services/api';
 import { errorMessage } from '@/models/services/http';
 import type { ChatMessage, Conversation } from '@/models/types';
@@ -110,6 +111,7 @@ function useThread(conversationId: string | null) {
       setSending(true);
       try {
         const message = await chatService.send(conversationId, body.trim());
+        track('mensagem_enviada');
         latest.current = message.createdAt;
         setMessages((list) => merge(list, [message]));
         refreshInbox();

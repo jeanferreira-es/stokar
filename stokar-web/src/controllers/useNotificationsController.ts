@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { track } from '@/models/services/analytics';
 import { notificationsService } from '@/models/services/api';
 import type { AppNotification } from '@/models/types';
 import { keys, useAction } from './shared';
@@ -49,6 +50,7 @@ export function useDesktopNotifications() {
     }
     localStorage.setItem(DESKTOP_KEY, next ? '1' : '0');
     setEnabled(next);
+    track('notificacoes_desktop_alterado', { ativo: next });
   }, []);
 
   return { supported: desktopSupported(), enabled, toggle };
@@ -134,14 +136,16 @@ export function useNotificationsController(options: { limit?: number; paginated?
   });
 
   const invalidate = [keys.notifications];
-  const markRead = useAction(notificationsService.markRead, { invalidate });
+  const markRead = useAction(notificationsService.markRead, { invalidate, event: 'notificacao_lida' });
   const markAllRead = useAction(notificationsService.markAllRead, {
     invalidate,
     success: 'Notificações marcadas como lidas',
+    event: 'notificacoes_todas_lidas',
   });
   const remove = useAction((id: string) => notificationsService.remove(id), {
     invalidate,
     success: 'Notificação removida',
+    event: 'notificacao_removida',
   });
 
   const open = useCallback(
